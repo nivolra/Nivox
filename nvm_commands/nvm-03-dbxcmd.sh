@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 
 # ---------
+# 
+# List of commands:
+#   - dbx-init
+#   - dbx-delete
 #
 # Ideas:
-#   - Provide users with a message that changes with the duration of their system.
-#   - Be funny OR informative about it.
+#   - Provide developers with a ready-to-use Java + SQL environment.
 #
 # Known Limits:
-#   - Reading the HOME of a user is technically not the system's age...
-#   - Eventually running out of messages.
+#   - Cannot change the desired OS yet.
 #
 # Examples:
-#   - notify-send "Your voice. Your expression." "$(sys-life)"
-#   - echo -e "--- sys-life command --- \n sys-life" >> "$HOME/.bashrc"
+#   - dbx-init
+#   - dbx-delete
 #
 # Authors:
 #   - Nivolra al. "Olsen"
@@ -26,6 +28,11 @@ function dbx-init() {
 	local dbx_conf="$HOME/.local/share/nivox/distrobox"
 	local dbx_ini="$dbx_conf/devel.ini"	
 
+	if ! _check_dep "distrobox"; then
+		_err_message "Missing dependency! Aborting."
+		return 1
+	fi
+
 	mkdir -p "$dbx_dir"
 	mkdir -p "$dbx_conf"
 
@@ -35,7 +42,7 @@ function dbx-init() {
 
 		{
 			echo '[devel]'
-			echo 'image=ubuntu:latest'
+			echo 'image=quay.io/toolbx-images/debian-toolbox:latest'
 			echo 'pull=true'
 			echo 'replace=false'
 			echo 'init=false'
@@ -50,10 +57,11 @@ function dbx-init() {
 		_ok_message "Configuration File deployed."
 		_info_message "Creating Container..."
 
-		if ! distrobox assemble create --file "$dbx_ini" &> /dev/null; then
-			
+		if ! distrobox-assemble create --file "$dbx_ini"; then			
 			_err_message "Couldn't assemble the container. Aborting."
 			return 1
+		else
+			_ok_message "Successfully deployed container."
 		fi 		
 
 		_info_message "Creating directories in $dbx_home..."
@@ -77,11 +85,17 @@ function dbx-delete() {
 	local dbx_conf="$HOME/.local/share/nivox/distrobox"
 	local dbx_ini="$dbx_conf/devel.ini"	
 
+	if ! _check_dep "distrobox"; then
+		_err_message "Missing dependency! Aborting."
+		return 1
+	fi
+
 	distrobox assemble rm --file "$dbx_ini"
        	rm -r "$dbx_home"	
 	rm -r "$dbx_conf"
 }
 
+function dbx-generate-config() { :; }
 function dbx-expand() { :; }
 function dbx-help() { :; }
 
@@ -184,4 +198,14 @@ function _install_heidisql() {
 	fi
 }
 
-function _check_dep() { :; }
+function _check_dep() { 
+	 
+	local program="$1"
+
+	if ! command -v "$program" &> /dev/null; then
+		_err_message "$program isn't installed."
+		return 1
+	else
+		_ok_message "Found installation in $(command -v "$program")!"
+	fi
+}
